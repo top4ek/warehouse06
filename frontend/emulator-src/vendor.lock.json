@@ -1,7 +1,7 @@
 {
   "vector06js": {
     "repo": "https://github.com/svofski/vector06js.git",
-    "ref": "d92fe0da98f5b95c7f61d93b29f29290923738ca"
+    "ref": "04caef171ce0d32e6815c98282847e5e11f6175e"
   },
   "i8080-js": {
     "repo": "https://github.com/svofski/i8080-js.git",
@@ -9,7 +9,7 @@
   },
   "zip.js": {
     "repo": "https://github.com/gildas-lormeau/zip.js.git",
-    "ref": "9f42e4694a3f72dbdfe8186a2ff3e0f9a226014a"
+    "ref": "f580fba789eb5eae54eb559267735eb2ecd4bc2d"
   },
   "bin2wav": {
     "repo": "https://github.com/svofski/bin2wav.git",

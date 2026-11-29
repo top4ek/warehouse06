@@ -97,12 +97,13 @@ Playwright version after a dependency update.
 
 ### Dependency maintenance
 
-The November 2026 refresh includes the [Go 1.27.4](https://go.dev/doc/devel/release#go1.27.4),
-[Node 24.22.3](https://nodejs.org/en/blog/release/v24.22.3) and
-[Alpine 3.24.4](https://alpinelinux.org/posts/alpine-3.21.10-3.22.8-3.23.8-3.24.4-released/)
-security updates. Go module and npm lockfiles record the library updates;
-the emulator pins zip.js 2.25.0. Playwright 1.65.1 is kept aligned between
-the frontend package and E2E image.
+The November 29, 2026 refresh rechecked [Go releases](https://go.dev/dl/),
+[Node 24 releases](https://nodejs.org/dist/index.json) and
+[Alpine stable](https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml):
+Go 1.27.4, Node 24.22.3 and Alpine 3.24.4 remain current in the selected branches.
+Go module and npm lockfiles record the library updates; the emulator pins
+[zip.js 2.25.1](https://github.com/gildas-lormeau/zip.js/releases/tag/v2.25.1).
+Playwright is kept aligned between the frontend package and E2E image.
 
 Supported compatible branches take precedence over the newest major:
 Node stays on 24 LTS, goldmark on v1, and YAML on the maintained
@@ -110,11 +111,9 @@ Node stays on 24 LTS, goldmark on v1, and YAML on the maintained
 transitively. TypeScript stays on 6.0 because the selected stable
 `typescript-eslint` does not support TypeScript 7.
 
-`npm audit` still reports seven moderate development-only findings through
-`typescript-eslint`'s minimatch dependency
-([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)).
-There is no compatible fixed stable release in that dependency chain;
-no out-of-range override or forced downgrade is applied.
+The refreshed npm lockfile reports **zero vulnerabilities** in `npm audit`,
+including development dependencies. Updating `typescript-eslint` to 8.74.0
+also removes the previous minimatch advisory chain; no overrides are needed.
 
 ## Configuration
 
@@ -226,6 +225,9 @@ Vendoring applies the local iframe/input and zip.js integration patch from
 `frontend/scripts/emulator.patch`, and generates bin2wav types from
 `frontend/scripts/bin2wav-tape.d.ts`. The check compares the complete generated
 contents, including stale files, against the pinned upstream sources.
+The vector06js pin includes [PR #1](https://github.com/svofski/vector06js/pull/1)
+(`04caef171ce0d32e6815c98282847e5e11f6175e`), which fixes COM loading from URLs.
+The existing loader regression runs as part of `npm run test:vendor`.
 
 Commit vendored sources, the lock and adaptation changes together. Do not commit
 `public/emulator/`.

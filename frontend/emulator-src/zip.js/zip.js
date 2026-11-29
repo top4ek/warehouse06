@@ -4368,14 +4368,14 @@
 						if (done && !value) {
 							throw new Error(ERR_ITERATOR_COMPLETED_TOO_SOON);
 						} else {
-							diskSourceWriter = value;
+							diskSourceWriter = new GenericWriter(value);
 							diskSourceWriter.size = 0;
 							if (diskSourceWriter.maxSize) {
 								writer.maxSize = diskSourceWriter.maxSize;
 							}
 							writer.availableSize = writer.maxSize;
 							await initStream(diskSourceWriter);
-							diskWritable = value.writable;
+							diskWritable = diskSourceWriter.writable;
 							diskWriter = diskWritable.getWriter();
 						}
 						await this.write(chunk);
@@ -9178,7 +9178,7 @@
 	 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 	 */
 
-	const VERSION = "2.25.0";
+	const VERSION = "2.25.1";
 
 	/*
 	 Copyright (c) 2025 Gildas Lormeau. All rights reserved.
