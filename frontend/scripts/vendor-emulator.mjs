@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Refresh emulator-src/ from upstream git repos pinned in vendor.lock.json.
+ * Refresh emulator-src/ from upstream HTTPS archives pinned in vendor.lock.json.
  *
  * Usage:
  *   node scripts/vendor-emulator.mjs
  *   node scripts/vendor-emulator.mjs --ref <commit>
  *   node scripts/vendor-emulator.mjs --check
+ *
+ * Sources are GitHub commit tarballs (codeload) and local adaptations are
+ * applied with GNU patch, so neither cloning nor Git is required.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -22,8 +25,8 @@ function parseArgs(argv) {
   const args = { check: false, ref: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--check") args.check = true;
-    if (argv[i] === "--ref" && argv[i + 1]) {
-      args.ref = argv[++i];
+    if (argv[i] === "--ref") {
+      args.ref = argv[++i] ?? "";
     }
   }
   return args;
@@ -37,18 +40,36 @@ function writeLock(lock) {
   fs.writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
 }
 
-function git(args, cwd) {
-  return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+export function archiveRoot(repo, ref) {
+  return `${path.basename(repo, ".git")}-${ref}/`;
 }
 
-function shallowClone(repo, ref, tmpRoot) {
+export function archiveUrl(repo, ref) {
+  const match = /^https:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(repo);
+  if (!match) throw new Error(`vendor repo must be a GitHub HTTPS URL: ${repo}`);
+  if (typeof ref !== "string" || !/^[0-9a-f]{40}$/.test(ref)) {
+    throw new Error(`vendor ref must be a full lowercase commit SHA: ${ref}`);
+  }
+  return `https://codeload.github.com/${match[1]}/${match[2]}/tar.gz/${ref}`;
+}
+
+async function downloadArchive(repo, ref, tmpRoot) {
   const dir = path.join(tmpRoot, repo.replace(/[^\w]+/g, "_"));
+  const archive = `${dir}.tar.gz`;
+  fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
-  git(["init", "--quiet"], dir);
-  git(["remote", "add", "origin", repo], dir);
-  git(["fetch", "--quiet", "--depth", "1", "origin", ref], dir);
-  git(["-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD"], dir);
-  return { dir, sha: git(["rev-parse", "HEAD"], dir) };
+  const response = await fetch(archiveUrl(repo, ref), { redirect: "follow" });
+  if (!response.ok) {
+    throw new Error(`cannot download ${repo}@${ref}: HTTP ${response.status}`);
+  }
+  fs.writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
+  const top = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).split("\n")[0];
+  if (!top.startsWith(archiveRoot(repo, ref))) {
+    throw new Error(`archive for ${repo}@${ref} unexpectedly contains ${top}`);
+  }
+  execFileSync("tar", ["-xzf", archive, "-C", dir, "--strip-components=1"]);
+  fs.rmSync(archive);
+  return dir;
 }
 
 function copyFile(from, to) {
@@ -233,30 +254,34 @@ export function replaceTree(from, to) {
   else copyFile(from, to);
 }
 
-function main() {
+export function applyPatch(staged, patchPath) {
+  execFileSync("patch", [
+    "-p1", "--forward", "--batch", "--fuzz=0", "--no-backup-if-mismatch", "-i", patchPath,
+  ], { cwd: staged });
+}
+
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   const lock = readLock();
-  if (args.ref) lock.vector06js.ref = args.ref;
+  if (args.ref !== null) lock.vector06js.ref = args.ref;
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "warehouse06-vendor-"));
   try {
     const staged = path.join(tmp, "emulator-src");
     const stagedBin2wav = path.join(tmp, "bin2wav");
-    const results = {};
     for (const name of Object.keys(lock)) {
-      const source = shallowClone(lock[name].repo, lock[name].ref, tmp);
-      results[name] = source.sha;
-      if (name === "vector06js") vendorVector06js(source.dir, staged);
-      else if (name === "i8080-js") vendorI8080(source.dir, staged);
-      else if (name === "zip.js") vendorZipJs(source.dir, staged);
-      else if (name === "bin2wav") vendorBin2wav(source.dir, stagedBin2wav);
+      const source = await downloadArchive(lock[name].repo, lock[name].ref, tmp);
+      if (name === "vector06js") vendorVector06js(source, staged);
+      else if (name === "i8080-js") vendorI8080(source, staged);
+      else if (name === "zip.js") vendorZipJs(source, staged);
+      else if (name === "bin2wav") vendorBin2wav(source, stagedBin2wav);
       else throw new Error(`Unknown vendor: ${name}`);
     }
     // Fail on upstream drift before replacing any files in the working tree.
-    execFileSync("git", ["apply", "--no-index", path.join(__dirname, "emulator.patch")], { cwd: staged });
+    applyPatch(staged, path.join(__dirname, "emulator.patch"));
 
     if (args.check) {
-      const differences = Object.keys(results).filter((name) => lock[name].ref !== results[name]);
+      const differences = [];
       for (const name of MANAGED_PATHS) {
         differences.push(...treeDifferences(path.join(staged, name), path.join(destDir, name))
           .map((relative) => path.join(name, relative)));
@@ -268,12 +293,16 @@ function main() {
     }
     for (const name of MANAGED_PATHS) replaceTree(path.join(staged, name), path.join(destDir, name));
     replaceTree(stagedBin2wav, BIN2WAV_DEST);
-    for (const name of Object.keys(results)) lock[name].ref = results[name];
     writeLock(lock);
-    console.log("Updated vendored emulator:", results);
+    console.log("Updated vendored emulator.");
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message || error);
+    process.exitCode = 1;
+  });
+}

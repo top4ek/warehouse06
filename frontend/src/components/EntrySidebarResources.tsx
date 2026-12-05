@@ -1,12 +1,12 @@
-import { CaretRightOutlined, InfoCircleOutlined, PauseOutlined } from "@ant-design/icons";
+import { CaretRightOutlined, InfoCircleOutlined, LoadingOutlined, PauseOutlined } from "@ant-design/icons";
 import { Button, Card, Flex, Popover, Typography } from "antd";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { storageUrl, type DirectoryItem, type FileItem } from "../api";
 import { useTapePlayer } from "../hooks/useTapePlayer";
 import { formatBytes } from "../lib/format";
 import { entryPlayLocation } from "../lib/playRoute";
-import { canPlayWav } from "../lib/tapeAudio";
+import { canPlayWav, turboTapeUnavailableReason } from "../lib/tapeAudio";
 
 const PAGE_SIZE = 50;
 
@@ -107,7 +107,8 @@ export default function EntrySidebarResources({
   isPlayable,
 }: Props) {
   const navigate = useNavigate();
-  const { playingKey, pendingKey, toggle } = useTapePlayer();
+  const { playback, toggle } = useTapePlayer();
+  const tapeReasonId = useId();
   const [page, setPage] = useState(0);
 
   const parent = parentPath(entryPath);
@@ -162,49 +163,72 @@ export default function EntrySidebarResources({
           const { file } = row;
           const rowKey = file.filepath || file.filename;
           const href = storageUrl(file.filepath || `${entryPath}/${file.filename}`);
-          const playingTape = playingKey === rowKey;
+          const canPlayTape = canPlayWav(file.filename);
+          // A zero size without a checksum can mean the server could not stat the file.
+          const size = file.size === 0 && !file.sha256 ? undefined : file.size;
+          const turboReason = canPlayTape ? turboTapeUnavailableReason(file.filename, size) : undefined;
+          const reasonId = `${tapeReasonId}-${index}`;
+          const tape = playback?.url === href ? playback : null;
           return (
             <Flex
               key={rowKey}
-              justify="space-between"
-              align="center"
-              gap={8}
+              vertical
+              gap={4}
               style={rowStyle}
             >
-              <a
-                href={href}
-                download={file.filename}
-                style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
-              >
-                {file.filename}
-              </a>
-              <Flex gap={4} align="center" style={{ flexShrink: 0 }}>
-                <Popover
-                  trigger="click"
-                  title="File info"
-                  content={<FileInfoContent file={file} />}
+              <Flex justify="space-between" align="center" gap={8}>
+                <a
+                  href={href}
+                  download={file.filename}
+                  style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
                 >
-                  <Button size="small" icon={<InfoCircleOutlined />} aria-label="File info" />
-                </Popover>
-                {canPlayWav(file.filename) && (
-                  <Button
-                    size="small"
-                    aria-label={playingTape ? "Stop tape audio" : "Play tape audio"}
-                    loading={pendingKey === rowKey}
-                    icon={playingTape ? <PauseOutlined /> : <CaretRightOutlined />}
-                    onClick={() => toggle(rowKey, href, file.filename)}
-                  />
-                )}
-                {isPlayable(file) && (
-                  <Button
-                    size="small"
-                    type="primary"
-                    onClick={() => navigate(entryPlayLocation(entryPath, file.filename))}
+                  {file.filename}
+                </a>
+                <Flex gap={4} align="center" style={{ flexShrink: 0 }}>
+                  <Popover
+                    trigger="click"
+                    title="File info"
+                    content={<FileInfoContent file={file} />}
                   >
-                    Run
-                  </Button>
-                )}
+                    <Button size="small" icon={<InfoCircleOutlined />} aria-label="File info" />
+                  </Popover>
+                  {canPlayTape && (["normal", "turbo"] as const).map((mode) => {
+                    const turbo = mode === "turbo";
+                    const phase = tape?.mode === mode ? tape.phase : undefined;
+                    const preparing = phase === "preparing";
+                    const playing = phase === "playing";
+                    const action = preparing ? "Cancel preparing" : playing ? "Stop" : "Play";
+                    const icon = preparing ? <LoadingOutlined /> : playing ? <PauseOutlined />
+                      : turbo ? undefined : <CaretRightOutlined />;
+                    return (
+                      <Button
+                        key={mode}
+                        size="small"
+                        aria-label={`${action} ${turbo ? "turbo " : ""}tape audio: ${file.filename}`}
+                        aria-describedby={turbo && turboReason ? reasonId : undefined}
+                        disabled={turbo && !!turboReason && !preparing && !playing}
+                        icon={icon}
+                        onClick={() => toggle({ url: href, filename: file.filename, mode })}
+                      >
+                        {turbo ? "Turbo" : null}
+                      </Button>
+                    );
+                  })}
+                  {isPlayable(file) && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => navigate(entryPlayLocation(entryPath, file.filename))}
+                    >
+                      Run
+                    </Button>
+                  )}
+                </Flex>
               </Flex>
+              {turboReason && <Typography.Text id={reasonId} type="secondary">{turboReason}</Typography.Text>}
+              {tape?.phase === "error" && (
+                <Typography.Text role="alert" type="danger">{tape.message}</Typography.Text>
+              )}
             </Flex>
           );
         })}

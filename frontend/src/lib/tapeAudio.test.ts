@@ -42,4 +42,12 @@ describe("makeTapeWav", () => {
     const b = new Uint8Array(await makeTapeWav(data, "game.rom").arrayBuffer());
     expect(a).toEqual(b);
   });
+
+  it.each([
+    ["zero.R0M", 1, "$0000"],
+    ["empty.rom", 0, "empty file"],
+    ["oversize.bin", 64_257, "64,256 bytes"],
+  ] as const)("rejects an incompatible Turbo input (%s)", (filename, size, reason) => {
+    expect(() => makeTapeWav(new Uint8Array(size), filename, "turbo")).toThrow(reason);
+  });
 });

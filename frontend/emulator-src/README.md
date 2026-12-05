@@ -22,14 +22,17 @@ Build output lands in `frontend/public/emulator/` (gitignored) via `npm run buil
 
 ```bash
 cd frontend
-npm run vendor:emulator              # refresh to refs in vendor.lock.json
+npm run vendor:emulator                  # refresh to refs in vendor.lock.json
 npm run vendor:emulator -- --ref <sha>   # bump vector06js ref, then re-vendor all
 npm run build:emulator
 ```
 
-Local integration changes are applied from `../scripts/emulator.patch`; bin2wav types
-are generated from `../scripts/bin2wav-tape.d.ts`. Update these adaptations when
-upstream changes. `npm run vendor:emulator -- --check` compares generated contents
-with the pinned sources and adaptations, including added or removed files.
+Sources are fetched as GitHub commit tarballs over HTTPS (`codeload.github.com`)
+and local integration changes are applied with `patch` from
+`../scripts/emulator.patch`; Git is not required. The `--ref` value must be a
+full commit SHA. bin2wav types come from `../scripts/bin2wav-tape.d.ts`. Update
+these adaptations when upstream changes. `npm run vendor:emulator -- --check`
+downloads the pinned archives and compares generated contents with the pinned
+sources and adaptations, including added or removed files.
 
-Commit vendored sources, lock and any adaptation changes together.
+Keep vendored sources, the lock and any adaptation changes together.

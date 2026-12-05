@@ -15,7 +15,8 @@ RUN apk add --no-cache ca-certificates gcc musl-dev git curl make && \
   go install github.com/cespare/reflex@v0.3.2 && \
   golangci-lint version
 
-HEALTHCHECK --interval=10s --timeout=5s --retries=5 \
+# A cold go run compiles SQLite via CGO before the server can answer /ping.
+HEALTHCHECK --start-period=2m --interval=10s --timeout=5s --retries=5 \
   CMD curl -fsS http://127.0.0.1:8080/ping || exit 1
 
 ENTRYPOINT ["reflex", "-d", "fancy", "-c", "./build/dev/reflex.conf"]
