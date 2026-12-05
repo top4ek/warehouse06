@@ -15,7 +15,7 @@ WARNING: Neuroslop ahead.
 | Backend | Go 1.27.4, chi, SQLite (FTS5), goldmark, bluemonday |
 | Frontend | React 19, TypeScript, Vite, Ant Design |
 | Emulator | [vector06js](https://github.com/svofski/vector06js) — vendored in `frontend/emulator-src/`, bundled at build time |
-| Containers | Podman/Docker, Alpine 3.24.4; Debian 13 (E2E); Node.js 24.22.3 LTS; reflex (dev) |
+| Containers | Podman/Docker, Alpine 3.24/3.25; Debian 13 (E2E); Node.js 24 LTS; reflex (dev) |
 
 ## Repository layout
 
@@ -70,6 +70,9 @@ make dev
 
 Health check: `curl http://localhost:8080/ping` → `pong`.
 
+On a cold Go build cache, the backend compiles SQLite before `/ping` comes up.
+Compose waits for that health check before it starts the frontend.
+
 ### Production
 
 ```bash
@@ -97,10 +100,11 @@ Playwright version after a dependency update.
 
 ### Dependency maintenance
 
-The November 29, 2026 refresh rechecked [Go releases](https://go.dev/dl/),
+The December 5, 2026 refresh rechecked [Go releases](https://go.dev/dl/),
 [Node 24 releases](https://nodejs.org/dist/index.json) and
 [Alpine stable](https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml):
-Go 1.27.4, Node 24.22.3 and Alpine 3.24.4 remain current in the selected branches.
+The selected branches ship Go 1.27.4 and Node 24.23.0. The Go builder
+uses Alpine 3.24.4; the Node Alpine images and production runtime use Alpine 3.25.0.
 Go module and npm lockfiles record the library updates; the emulator pins
 [zip.js 2.25.1](https://github.com/gildas-lormeau/zip.js/releases/tag/v2.25.1).
 Playwright is kept aligned between the frontend package and E2E image.
@@ -206,6 +210,19 @@ change that date. Dates are recomputed when the catalog is rebuilt, including
 on server startup, so restarting an updated server corrects previously
 misdated entries. If Git history provides no date, the rebuild time is used.
 
+## Vector-06C cassette audio
+
+The **Files** list plays `.rom`, `.com`, `.bin` and `.r0m` through the computer’s
+cassette input. **Turbo** sends one recording: the standard ROM loads LOADFM,
+then LOADFM receives the program. Once LOADFM signals completion, reset with
+the boot ROM disabled (Blk+SBR, or F12 in vector06js) to run the loaded program.
+Turbo loads at `$0100` and supports nonempty binaries up to 64,256 bytes.
+Use the normal tape button for `.r0m` (address `$0000`) and other files that
+cannot use Turbo.
+
+Press the selected button again to cancel or stop. Choosing a different file or
+mode stops the previous recording and starts the new one from the beginning.
+
 ## Vector-06C emulator
 
 The built-in emulator is vendored upstream code without a nested git repo:
@@ -221,10 +238,13 @@ make vendor-emulator                  # use refs from vendor.lock.json
 make vendor-emulator REF=<sha>        # bump vector06js to a commit
 ```
 
-Vendoring applies the local iframe/input and zip.js integration patch from
-`frontend/scripts/emulator.patch`, and generates bin2wav types from
-`frontend/scripts/bin2wav-tape.d.ts`. The check compares the complete generated
-contents, including stale files, against the pinned upstream sources.
+Vendoring downloads the pinned GitHub commit tarballs over HTTPS and applies the
+local iframe/input and zip.js integration patch from
+`frontend/scripts/emulator.patch` with GNU `patch`; Git is not required, and
+`REF` must be a full commit SHA. It also generates bin2wav types from
+`frontend/scripts/bin2wav-tape.d.ts`. The check downloads the pinned archives
+and compares the complete generated contents, including stale files, against
+the pinned upstream sources and adaptations.
 The vector06js pin includes [PR #1](https://github.com/svofski/vector06js/pull/1)
 (`04caef171ce0d32e6815c98282847e5e11f6175e`), which fixes COM loading from URLs.
 The existing loader regression runs as part of `npm run test:vendor`.
