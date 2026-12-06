@@ -149,28 +149,6 @@ export default function Home() {
         <SectionBody query={entriesQuery}>
           <EntryList entries={entries} viewMode={viewMode} onEntryClick={handleEntryClick} />
         </SectionBody>
-        <SyncMetaLine
-          tail={
-            <>
-              Download catalog:{" "}
-              <a href="/api/export/sqlite" download>
-                SQLite
-              </a>{" "}
-              ·{" "}
-              <a href="/api/export/rebus" download>
-                REBUS (dBASE II)
-              </a>{" "}
-              ·{" "}
-              <a href="/api/export/storage" download>
-                Files (ZIP)
-              </a>
-              {" "}·{" "}
-              <a href={`gopher://${window.location.hostname}`}>
-                Gopher
-              </a>
-            </>
-          }
-        />
       </div>
 
       <Row gutter={[16, 16]} align="stretch">
@@ -220,6 +198,28 @@ export default function Home() {
           </Card>
         </Col>
       </Row>
+      <SyncMetaLine
+        tail={
+          <>
+            Download catalog:{" "}
+            <a href="/api/export/sqlite" download>
+              SQLite
+            </a>{" "}
+            ·{" "}
+            <a href="/api/export/rebus" download>
+              REBUS (dBASE II)
+            </a>{" "}
+            ·{" "}
+            <a href="/api/export/storage" download>
+              Files (ZIP)
+            </a>
+            {" "}·{" "}
+            <a href={`gopher://${window.location.hostname}`}>
+              Gopher
+            </a>
+          </>
+        }
+      />
     </Flex>
   );
 }
