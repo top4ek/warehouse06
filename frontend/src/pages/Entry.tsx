@@ -10,7 +10,7 @@ import {
   parsePlaySearch,
   parsePlaySplat,
 } from "../lib/playRoute";
-import { formatAddedAt } from "../lib/format";
+import { formatDate } from "../lib/format";
 import { listOriginLabel, readListOrigin, type ListOrigin } from "../lib/listRestore";
 import { sanitizeHtml } from "../lib/sanitizeHtml";
 import { parseYouTubeId } from "../lib/youtube";
@@ -85,7 +85,8 @@ function EntryView({ entryPath, playFilename }: { entryPath: string; playFilenam
   if (!entry) return null;
 
   const youtubeId = parseYouTubeId(entry.youtube);
-  const addedLabel = formatAddedAt(entry.created_at);
+  const addedLabel = formatDate(entry.created_at);
+  const updatedLabel = formatDate(entry.updated_at);
   const fromList = (location.state as { fromList?: ListOrigin } | null)?.fromList ?? readListOrigin();
 
   function goBackToList() {
@@ -118,9 +119,15 @@ function EntryView({ entryPath, playFilename }: { entryPath: string; playFilenam
               <Typography.Title level={2} style={{ margin: 0, fontWeight: 800 }}>
                 {entry.name || entry.path}
               </Typography.Title>
-              {(entry.date || addedLabel) && (
+              {(entry.date || addedLabel || updatedLabel) && (
                 <Typography.Text type="secondary">
-                  {[entry.date, addedLabel && `Added ${addedLabel}`].filter(Boolean).join(" · ")}
+                  {[
+                    entry.date,
+                    addedLabel && `Added ${addedLabel}`,
+                    updatedLabel && `Updated ${updatedLabel}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Typography.Text>
               )}
             </Flex>

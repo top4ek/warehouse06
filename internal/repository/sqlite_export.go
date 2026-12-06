@@ -73,11 +73,13 @@ func (r *SQLiteRepository) ListAllEntries(ctx context.Context) ([]*domain.Entry,
 		ORDER BY path ASC`, nil, func(rows *sql.Rows) error {
 		var e domain.Entry
 		var createdAt, updatedAt sql.NullTime
+		var date sql.NullString
 		if err := rows.Scan(
-			&e.ID, &e.Path, &e.Name, &e.Description, &e.ContentHTML, &e.Date, &e.Type, &e.Youtube, &createdAt, &updatedAt,
+			&e.ID, &e.Path, &e.Name, &e.Description, &e.ContentHTML, &date, &e.Type, &e.Youtube, &createdAt, &updatedAt,
 		); err != nil {
 			return err
 		}
+		e.Date = date.String
 		if createdAt.Valid {
 			e.CreatedAt = createdAt.Time
 		}

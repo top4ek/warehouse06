@@ -10,7 +10,7 @@ import {
 } from "../context/PrefsContext";
 import { useHeaderDropdownPanel } from "../hooks/useHeaderDropdownPanel";
 
-const fields: SortField[] = ["date", "created_at", "name"];
+const fields: SortField[] = ["updated_at", "created_at", "date", "name"];
 const orders: SortOrder[] = ["asc", "desc"];
 
 export default function SortMenu() {

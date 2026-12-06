@@ -11,7 +11,7 @@ import {
 } from "../api";
 import { queryKeys } from "../api/queryKeys";
 
-const LATEST_SORT = { sort: "created_at" as const, order: "desc" as const, limit: 12 };
+const LATEST_SORT = { sort: "updated_at" as const, order: "desc" as const, limit: 12 };
 
 // Tags/authors/platforms only change when the archive re-syncs, so keep them
 // fresh for long; useSyncStatus invalidates the cache on sync completion.

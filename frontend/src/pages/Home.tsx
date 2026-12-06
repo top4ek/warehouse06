@@ -132,59 +132,11 @@ export default function Home() {
 
   return (
     <Flex vertical gap={40}>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} lg={8}>
-          <Card title="Platforms">
-            <SectionBody query={platformsQuery}>
-              <Flex gap={8} wrap="wrap">
-                {platforms.map((platform) => (
-                  <RouterLink key={platform.path} to={browsePath({ platform: platform.path })}>
-                    <AntTag style={{ cursor: "pointer" }}>{platform.name}</AntTag>
-                  </RouterLink>
-                ))}
-              </Flex>
-            </SectionBody>
-          </Card>
-        </Col>
-        <Col xs={24} lg={8}>
-          <Card title="Popular tags">
-            <SectionBody query={tagsQuery}>
-              <Flex gap={8} wrap="wrap">
-                {tags.slice(0, 20).map((tag) => (
-                  <RouterLink key={tag.id} to={browsePath({ tag: tag.name })}>
-                    <AntTag color="blue" style={{ cursor: "pointer" }}>
-                      {tag.name}
-                    </AntTag>
-                  </RouterLink>
-                ))}
-              </Flex>
-            </SectionBody>
-          </Card>
-        </Col>
-        <Col xs={24} lg={8}>
-          <Card title="Authors">
-            <SectionBody query={authorsQuery}>
-              <Flex gap={8} wrap="wrap">
-                {authors.slice(0, 14).map((author) => (
-                  <RouterLink key={author.id} to={`/authors/${author.directory_name}`}>
-                    <AntTag style={{ cursor: "pointer" }}>
-                      {author.entry_count != null
-                        ? `${author.name || author.directory_name} (${author.entry_count})`
-                        : author.name || author.directory_name}
-                    </AntTag>
-                  </RouterLink>
-                ))}
-              </Flex>
-            </SectionBody>
-          </Card>
-        </Col>
-      </Row>
-
       <div>
         <Flex justify="space-between" align="flex-end" style={{ marginBottom: 16 }}>
           <div>
             <Typography.Text type="secondary" style={{ textTransform: "uppercase", fontSize: 12 }}>
-              Recently added
+              Recently updated
             </Typography.Text>
             <Typography.Title level={2} style={{ margin: "4px 0 0", fontWeight: 800 }}>
               Latest from the archive
@@ -220,6 +172,54 @@ export default function Home() {
           }
         />
       </div>
+
+      <Row gutter={[16, 16]} align="stretch">
+        <Col xs={24} lg={8} style={{ display: "flex" }}>
+          <Card title="Platforms" style={{ width: "100%" }}>
+            <SectionBody query={platformsQuery}>
+              <Flex gap={8} wrap="wrap">
+                {platforms.map((platform) => (
+                  <RouterLink key={platform.path} to={browsePath({ platform: platform.path })}>
+                    <AntTag style={{ cursor: "pointer" }}>{platform.name}</AntTag>
+                  </RouterLink>
+                ))}
+              </Flex>
+            </SectionBody>
+          </Card>
+        </Col>
+        <Col xs={24} lg={8} style={{ display: "flex" }}>
+          <Card title="Popular tags" style={{ width: "100%" }}>
+            <SectionBody query={tagsQuery}>
+              <Flex gap={8} wrap="wrap">
+                {tags.slice(0, 20).map((tag) => (
+                  <RouterLink key={tag.id} to={browsePath({ tag: tag.name })}>
+                    <AntTag color="blue" style={{ cursor: "pointer" }}>
+                      {tag.name}
+                    </AntTag>
+                  </RouterLink>
+                ))}
+              </Flex>
+            </SectionBody>
+          </Card>
+        </Col>
+        <Col xs={24} lg={8} style={{ display: "flex" }}>
+          <Card title="Authors" style={{ width: "100%" }}>
+            <SectionBody query={authorsQuery}>
+              <Flex gap={8} wrap="wrap">
+                {authors.slice(0, 14).map((author) => (
+                  <RouterLink key={author.id} to={`/authors/${author.directory_name}`}>
+                    <AntTag style={{ cursor: "pointer" }}>
+                      {author.entry_count != null
+                        ? `${author.name || author.directory_name} (${author.entry_count})`
+                        : author.name || author.directory_name}
+                    </AntTag>
+                  </RouterLink>
+                ))}
+              </Flex>
+            </SectionBody>
+          </Card>
+        </Col>
+      </Row>
     </Flex>
   );
 }

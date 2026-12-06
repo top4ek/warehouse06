@@ -49,6 +49,7 @@ export const entrySchema = z.object({
   content_html: z.string().optional(),
   date: z.string().optional(),
   created_at: z.string().optional(),
+  updated_at: z.string().optional(),
   type: z.string().optional(),
   youtube: z.string().optional(),
   platform: z.string().optional(),

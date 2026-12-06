@@ -164,7 +164,7 @@ e2e: ## Playwright e2e tests in container (mocked API, no backend needed)
 .PHONY: ci
 ci: ensure-built ## Full CI pipeline in containers
 	$(COMPOSE) pull frontend
-	$(FRONTEND_RUN) 'npm ci && npm run typecheck && npm run lint && npm test && npm run test:vendor && npm run build'
+	$(FRONTEND_RUN) 'apk add --no-cache patch >/dev/null && npm ci && npm run typecheck && npm run lint && npm test && npm run test:vendor && npm run build'
 	$(BACKEND_RUN) 'make fmt vet go-lint go-test'
 	$(MAKE) e2e
 	$(MAKE) vendor-emulator-check

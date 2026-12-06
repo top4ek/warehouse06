@@ -290,10 +290,10 @@ components:
     SortParam:
       name: sort
       in: query
-      description: Sort field. Unrecognized values fall back to `name`.
+      description: Sort field. Unrecognized values fall back to `name`. Missing work dates sort last in either direction.
       schema:
         type: string
-        enum: [name, date, created_at, rnd]
+        enum: [name, date, created_at, updated_at, rnd]
         default: name
     OrderParam:
       name: order
@@ -442,9 +442,11 @@ components:
         created_at:
           type: string
           format: date-time
+          description: First README commit author date, following renames.
         updated_at:
           type: string
           format: date-time
+          description: Latest commit author date affecting the card's own contents, excluding parent and separate nested cards.
         tags:
           type: array
           items:

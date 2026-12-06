@@ -39,7 +39,7 @@ func (r *SQLiteRepository) CountSearchEntries(ctx context.Context, query string)
 func (r *SQLiteRepository) SearchEntries(ctx context.Context, query string, limit, offset int) ([]*domain.Entry, error) {
 	// Simple FTS search
 	sqlQuery := `
-		SELECT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at
+		SELECT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at, e.updated_at
 		FROM entries e
 		JOIN entries_fts fts ON e.id = fts.rowid
 		WHERE entries_fts MATCH ?
@@ -100,7 +100,7 @@ func (r *SQLiteRepository) CountEntriesBySHA256(ctx context.Context, sha256 stri
 // FTS matching used for text queries.
 func (r *SQLiteRepository) SearchEntriesBySHA256(ctx context.Context, sha256 string, limit, offset int) ([]*domain.Entry, error) {
 	sqlQuery := `
-		SELECT DISTINCT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at
+		SELECT DISTINCT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at, e.updated_at
 		FROM entries e
 		JOIN files f ON f.entry_id = e.id
 		WHERE f.sha256 LIKE ?
@@ -154,7 +154,7 @@ func (r *SQLiteRepository) buildEntriesQuery(opts EntryListOptions, countOnly bo
 
 	selectClause := "SELECT COUNT(DISTINCT e.id)"
 	if !countOnly {
-		selectClause = "SELECT DISTINCT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at"
+		selectClause = "SELECT DISTINCT e.id, e.path, e.name, e.description, e.date, e.type, e.youtube, e.created_at, e.updated_at"
 	}
 
 	sqlQuery := selectClause + `
@@ -177,9 +177,11 @@ func entryOrderClause(sort, order string) string {
 	case "rnd", "random":
 		return "RANDOM()"
 	case "date":
-		return fmt.Sprintf("e.date %s, %s", dir, nameTie)
+		return fmt.Sprintf("NULLIF(e.date, '') IS NULL ASC, NULLIF(e.date, '') %s, %s", dir, nameTie)
 	case "created_at", "created", "added_at", "added":
 		return fmt.Sprintf("e.created_at %s, %s", dir, nameTie)
+	case "updated_at":
+		return fmt.Sprintf("e.updated_at %s, %s", dir, nameTie)
 	case "name", "":
 		return fmt.Sprintf("COALESCE(NULLIF(e.name, ''), e.path) %s", dir)
 	default:
@@ -250,36 +252,46 @@ func scanEntrySummary(rows interface {
 	Scan(dest ...any) error
 }) (*domain.Entry, error) {
 	var e domain.Entry
-	var createdAt sql.NullTime
+	var createdAt, updatedAt sql.NullTime
+	var date sql.NullString
 	if err := rows.Scan(
-		&e.ID, &e.Path, &e.Name, &e.Description, &e.Date, &e.Type, &e.Youtube, &createdAt,
+		&e.ID, &e.Path, &e.Name, &e.Description, &date, &e.Type, &e.Youtube, &createdAt, &updatedAt,
 	); err != nil {
 		return nil, err
 	}
+	e.Date = date.String
 	if createdAt.Valid {
 		e.CreatedAt = createdAt.Time
+	}
+	if updatedAt.Valid {
+		e.UpdatedAt = updatedAt.Time
 	}
 	return &e, nil
 }
 
 func (r *SQLiteRepository) GetEntryByPath(ctx context.Context, path string) (*domain.Entry, error) {
 	sqlQuery := `
-		SELECT id, path, name, description, content_html, date, type, youtube, COALESCE(controls, ''), created_at
+		SELECT id, path, name, description, content_html, date, type, youtube, COALESCE(controls, ''), created_at, updated_at
 		FROM entries
 		WHERE path = ?
 	`
 
 	var e domain.Entry
-	var createdAt sql.NullTime
+	var createdAt, updatedAt sql.NullTime
+	var date sql.NullString
 	var controls string
 	err := r.db.QueryRowContext(ctx, sqlQuery, path).Scan(
-		&e.ID, &e.Path, &e.Name, &e.Description, &e.ContentHTML, &e.Date, &e.Type, &e.Youtube, &controls, &createdAt,
+		&e.ID, &e.Path, &e.Name, &e.Description, &e.ContentHTML, &date, &e.Type, &e.Youtube, &controls, &createdAt, &updatedAt,
 	)
+	e.Date = date.String
 	if controls != "" {
 		e.Controls = json.RawMessage(controls)
 	}
 	if createdAt.Valid {
 		e.CreatedAt = createdAt.Time
+	}
+	if updatedAt.Valid {
+		e.UpdatedAt = updatedAt.Time
 	}
 	if err != nil {
 		return nil, fmt.Errorf("get entry by path failed: %w", err)

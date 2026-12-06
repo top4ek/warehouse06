@@ -154,6 +154,7 @@ function EntryListCompact({
             </EntryLink>
             <EntryMetaLine
               createdAt={entry.created_at}
+              updatedAt={entry.updated_at}
               platform={entry.platform || entry.path}
               entryCount={entry.entry_count}
               authorMode={authorLinks}
@@ -207,6 +208,7 @@ function EntryListComfortable({
                 </Typography.Text>
                 <EntryMetaLine
                   createdAt={entry.created_at}
+                  updatedAt={entry.updated_at}
                   platform={entry.platform}
                   entryCount={entry.entry_count}
                   authorMode={authorLinks}
@@ -281,6 +283,7 @@ function EntryListGrid({
                 </Typography.Text>
                 <EntryMetaLine
                   createdAt={entry.created_at}
+                  updatedAt={entry.updated_at}
                   platform={entry.platform}
                   entryCount={entry.entry_count}
                   authorMode={authorLinks}

@@ -1,15 +1,23 @@
 import { Typography } from "antd";
-import { formatAddedAt } from "../../lib/format";
+import { formatDate } from "../../lib/format";
 
 type Props = {
   createdAt?: string;
+  updatedAt?: string;
   platform?: string;
   entryCount?: number;
   authorMode?: boolean;
 };
 
-export default function EntryMetaLine({ createdAt, platform, entryCount, authorMode }: Props) {
-  const added = formatAddedAt(createdAt);
+export default function EntryMetaLine({
+  createdAt,
+  updatedAt,
+  platform,
+  entryCount,
+  authorMode,
+}: Props) {
+  const added = formatDate(createdAt);
+  const updated = formatDate(updatedAt);
   const parts: string[] = [];
 
   if (authorMode && entryCount != null) {
@@ -18,6 +26,7 @@ export default function EntryMetaLine({ createdAt, platform, entryCount, authorM
     parts.push(platform);
   }
   if (added) parts.push(`Added ${added}`);
+  if (updated) parts.push(`Updated ${updated}`);
 
   if (parts.length === 0) return null;
 

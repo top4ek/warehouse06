@@ -162,6 +162,21 @@ func (s *Syncer) Sync(ctx context.Context) error {
 		}
 	}
 
+	directories := make([]string, 0, len(entries))
+	for _, e := range entries {
+		directories = append(directories, e.Path)
+	}
+	updatedCtx, cancelUpdated := context.WithTimeout(ctx, 5*time.Minute)
+	updatedAt, err := gitdate.BatchDirectoryLastCommitTimes(updatedCtx, s.storageDir, directories)
+	cancelUpdated()
+	if err != nil {
+		s.log.Warn("batch git updated_at lookup failed", zap.Error(err))
+	} else {
+		for _, e := range entries {
+			e.UpdatedAt = updatedAt[e.Path]
+		}
+	}
+
 	stagingDSN := repository.PeerDSN(s.primaryDSN, s.holder.DSN())
 	if !repository.IsInMemoryDSN(s.primaryDSN) {
 		removeDBFiles(stagingDSN)

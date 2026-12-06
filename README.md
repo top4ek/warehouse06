@@ -97,6 +97,9 @@ latest Go 1.27 patch.
 `make ci` also pulls the frontend image and rebuilds the E2E image before
 running browser tests, so cached images cannot retain browsers from an older
 Playwright version after a dependency update.
+The frontend CI container installs `patch` before running vendor script tests,
+which exercise applying emulator patches.
+The E2E image uses `C.UTF-8` so Chromium preserves Unicode download filenames.
 
 ### Dependency maintenance
 
@@ -209,6 +212,18 @@ entry's README, following Git-detected renames and moves. Later edits do not
 change that date. Dates are recomputed when the catalog is rebuilt, including
 on server startup, so restarting an updated server corrects previously
 misdated entries. If Git history provides no date, the rebuild time is used.
+
+`Updated` uses the latest commit author date affecting the card's own contents:
+description, metadata, images, and added, changed, or deleted files. Changes to
+parent directories or separate nested cards do not update it. Without history,
+it falls back to the added date. Rebuilding alone does not refresh Git-backed dates.
+
+Home shows the 12 most recently updated cards, including newly added cards,
+once each, with both added and updated dates. Platforms, popular tags, and authors
+appear below this list, with equal-height panels when arranged in one row.
+Browse supports updated, added, work date, and name sorting in either direction;
+cards without a work date always come last. Updated, newest first, is the default
+unless a visitor already has a saved sorting preference.
 
 ## Vector-06C cassette audio
 
