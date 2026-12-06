@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { makeTapeWav, type TapeMode } from "../lib/tapeAudio";
 
 type Tape = { url: string; filename: string; mode: TapeMode };
-type Playback = Tape & (
+export type Playback = Tape & (
   | { phase: "preparing" | "playing" }
   | { phase: "error"; message: string }
 );

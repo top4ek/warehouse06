@@ -212,16 +212,21 @@ misdated entries. If Git history provides no date, the rebuild time is used.
 
 ## Vector-06C cassette audio
 
-The **Files** list plays `.rom`, `.com`, `.bin` and `.r0m` through the computer’s
-cassette input. **Turbo** sends one recording: the standard ROM loads LOADFM,
+In **Files**, press **▶** next to a `.rom`, `.com`, `.bin` or `.r0m` to open
+the cassette panel. Choose **Regular** or **Turbo** to play through the
+computer’s cassette input, or use the download icon on that row to save the
+complete `.wav` or `-turbo.wav` without interrupting playback.
+
+**Turbo** sends one recording: the standard ROM loads LOADFM,
 then LOADFM receives the program. Once LOADFM signals completion, reset with
 the boot ROM disabled (Blk+SBR, or F12 in vector06js) to run the loaded program.
 Turbo loads at `$0100` and supports nonempty binaries up to 64,256 bytes.
-Use the normal tape button for `.r0m` (address `$0000`) and other files that
+Use **Regular** for `.r0m` (address `$0000`) and other files that
 cannot use Turbo.
 
-Press the selected button again to cancel or stop. Choosing a different file or
+Press the active mode again to cancel or stop. Choosing a different file or
 mode stops the previous recording and starts the new one from the beginning.
+Opening or closing the panel does not affect playback or a WAV download.
 
 ## Vector-06C emulator
 

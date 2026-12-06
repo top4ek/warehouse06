@@ -1,12 +1,13 @@
-import { CaretRightOutlined, InfoCircleOutlined, LoadingOutlined, PauseOutlined } from "@ant-design/icons";
-import { Button, Card, Flex, Popover, Typography } from "antd";
-import { useId, useMemo, useState } from "react";
+import { CaretRightOutlined, DownloadOutlined, InfoCircleOutlined, LoadingOutlined, PauseOutlined } from "@ant-design/icons";
+import { Button, Card, Dropdown, Flex, Popover, Typography } from "antd";
+import { useId, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { storageUrl, type DirectoryItem, type FileItem } from "../api";
-import { useTapePlayer } from "../hooks/useTapePlayer";
+import { useTapeDownloads, type TapeDownloads } from "../hooks/useTapeDownloads";
+import { useTapePlayer, type Playback } from "../hooks/useTapePlayer";
 import { formatBytes } from "../lib/format";
 import { entryPlayLocation } from "../lib/playRoute";
-import { canPlayWav, turboTapeUnavailableReason } from "../lib/tapeAudio";
+import { canPlayWav, turboTapeUnavailableReason, type TapeMode } from "../lib/tapeAudio";
 
 const PAGE_SIZE = 50;
 
@@ -100,6 +101,132 @@ function FileInfoContent({ file }: { file: FileItem }) {
   );
 }
 
+const tapeModes = [
+  { mode: "normal", label: "Regular" },
+  { mode: "turbo", label: "Turbo" },
+] as const;
+
+function CassetteMenu({
+  file, url, open, onOpenChange, playback, onPlay, downloads,
+}: {
+  file: FileItem;
+  url: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  playback: Playback | null;
+  onPlay: (mode: TapeMode) => void;
+  downloads: TapeDownloads;
+}) {
+  const panelId = useId();
+  const trigger = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  const { filename } = file;
+  // A zero size without a checksum can mean the server could not stat the file.
+  const size = file.size === 0 && !file.sha256 ? undefined : file.size;
+  const turboReason = turboTapeUnavailableReason(filename, size);
+  const tape = playback?.url === url ? playback : null;
+  const activeMode = tape?.mode === "turbo" ? "Turbo" : "Regular";
+  const activity = tape?.phase === "preparing" ? ` (preparing ${activeMode})`
+    : tape?.phase === "playing" ? ` (playing ${activeMode})` : "";
+  const closeOnEscape = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape" || !open) return;
+    event.stopPropagation();
+    onOpenChange(false);
+    trigger.current?.focus();
+  };
+
+  function renderMode(mode: TapeMode, label: string) {
+    const phase = tape?.mode === mode ? tape.phase : undefined;
+    const action = phase === "preparing" ? "Cancel preparing" : phase === "playing" ? "Stop" : "Play";
+    const icon = phase === "preparing" ? <LoadingOutlined /> : phase === "playing" ? <PauseOutlined />
+      : <CaretRightOutlined />;
+    const reason = mode === "turbo" ? turboReason : undefined;
+    const reasonId = reason ? `${panelId}-turbo-reason` : undefined;
+    const download = downloads.status(url, mode);
+    return (
+      <Flex key={mode} vertical gap={4}>
+        <Flex gap={4}>
+          <Button
+            size="small"
+            style={{ flex: 1 }}
+            autoFocus={mode === "normal"}
+            aria-label={`${action} ${label} tape audio: ${filename}`}
+            aria-describedby={reasonId}
+            disabled={!!reason && phase !== "preparing" && phase !== "playing"}
+            icon={icon}
+            onClick={() => onPlay(mode)}
+          >
+            {label}
+          </Button>
+          <Button
+            size="small"
+            aria-label={`Download ${label} WAV: ${filename}`}
+            aria-describedby={reasonId}
+            aria-busy={download?.phase === "preparing"}
+            aria-disabled={download?.phase === "preparing" || undefined}
+            disabled={!!reason}
+            icon={download?.phase === "preparing" ? <LoadingOutlined /> : <DownloadOutlined />}
+            onClick={() => downloads.start({ url, filename, mode })}
+          />
+        </Flex>
+        {reason && <Typography.Text id={reasonId} type="secondary">{reason}</Typography.Text>}
+        {tape?.mode === mode && tape.phase === "error" && (
+          <Typography.Text role="alert" type="danger">{label} playback: {tape.message}</Typography.Text>
+        )}
+        {download?.phase === "error" && (
+          <Typography.Text role="alert" type="danger">{label} WAV download: {download.message}</Typography.Text>
+        )}
+      </Flex>
+    );
+  }
+
+  return (
+    <Dropdown
+      trigger={["click"]}
+      placement="topRight"
+      open={open}
+      onOpenChange={onOpenChange}
+      destroyOnHidden
+      popupRender={() => open && (
+        <Flex
+          id={panelId}
+          role="dialog"
+          aria-label={`Cassette audio: ${filename}`}
+          vertical
+          gap={8}
+          style={{
+            width: "min(140px, calc(100vw - 24px))",
+            boxSizing: "border-box",
+            padding: 12,
+            background: "var(--ant-color-bg-elevated)",
+            borderRadius: "var(--ant-border-radius-lg)",
+            boxShadow: "var(--ant-box-shadow-secondary)",
+          }}
+          onKeyDown={(event) => {
+            // This is a dialog with buttons, not a menu with arrow-key navigation.
+            if (event.key === "Tab") event.stopPropagation();
+            closeOnEscape(event);
+          }}
+        >
+          <Typography.Text strong>Cassette audio</Typography.Text>
+          {tapeModes.map(({ mode, label }) => renderMode(mode, label))}
+        </Flex>
+      )}
+    >
+      <Button
+        ref={trigger}
+        size="small"
+        aria-label={`Cassette: ${filename}${activity}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        icon={tape?.phase === "preparing" ? <LoadingOutlined />
+          : tape?.phase === "playing" ? <PauseOutlined /> : <CaretRightOutlined />}
+        onKeyDown={closeOnEscape}
+      />
+    </Dropdown>
+  );
+}
+
 export default function EntrySidebarResources({
   directories,
   files,
@@ -108,7 +235,8 @@ export default function EntrySidebarResources({
 }: Props) {
   const navigate = useNavigate();
   const { playback, toggle } = useTapePlayer();
-  const tapeReasonId = useId();
+  const downloads = useTapeDownloads();
+  const [openTapeUrl, setOpenTapeUrl] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
   const parent = parentPath(entryPath);
@@ -132,6 +260,11 @@ export default function EntrySidebarResources({
   const safePage = Math.min(page, totalPages - 1);
   const visibleRows = rows.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
+  function changePage(delta: number) {
+    setOpenTapeUrl(null);
+    setPage(safePage + delta);
+  }
+
   if (rows.length === 0) return null;
 
   return (
@@ -140,8 +273,8 @@ export default function EntrySidebarResources({
       total={rows.length}
       page={safePage}
       totalPages={totalPages}
-      onPrev={() => setPage((p) => p - 1)}
-      onNext={() => setPage((p) => p + 1)}
+      onPrev={() => changePage(-1)}
+      onNext={() => changePage(1)}
     >
       <Flex vertical>
         {visibleRows.map((row, index) => {
@@ -163,12 +296,6 @@ export default function EntrySidebarResources({
           const { file } = row;
           const rowKey = file.filepath || file.filename;
           const href = storageUrl(file.filepath || `${entryPath}/${file.filename}`);
-          const canPlayTape = canPlayWav(file.filename);
-          // A zero size without a checksum can mean the server could not stat the file.
-          const size = file.size === 0 && !file.sha256 ? undefined : file.size;
-          const turboReason = canPlayTape ? turboTapeUnavailableReason(file.filename, size) : undefined;
-          const reasonId = `${tapeReasonId}-${index}`;
-          const tape = playback?.url === href ? playback : null;
           return (
             <Flex
               key={rowKey}
@@ -192,28 +319,19 @@ export default function EntrySidebarResources({
                   >
                     <Button size="small" icon={<InfoCircleOutlined />} aria-label="File info" />
                   </Popover>
-                  {canPlayTape && (["normal", "turbo"] as const).map((mode) => {
-                    const turbo = mode === "turbo";
-                    const phase = tape?.mode === mode ? tape.phase : undefined;
-                    const preparing = phase === "preparing";
-                    const playing = phase === "playing";
-                    const action = preparing ? "Cancel preparing" : playing ? "Stop" : "Play";
-                    const icon = preparing ? <LoadingOutlined /> : playing ? <PauseOutlined />
-                      : turbo ? undefined : <CaretRightOutlined />;
-                    return (
-                      <Button
-                        key={mode}
-                        size="small"
-                        aria-label={`${action} ${turbo ? "turbo " : ""}tape audio: ${file.filename}`}
-                        aria-describedby={turbo && turboReason ? reasonId : undefined}
-                        disabled={turbo && !!turboReason && !preparing && !playing}
-                        icon={icon}
-                        onClick={() => toggle({ url: href, filename: file.filename, mode })}
-                      >
-                        {turbo ? "Turbo" : null}
-                      </Button>
-                    );
-                  })}
+                  {canPlayWav(file.filename) && (
+                    <CassetteMenu
+                      file={file}
+                      url={href}
+                      open={openTapeUrl === href}
+                      onOpenChange={(open) => {
+                        setOpenTapeUrl((current) => open ? href : current === href ? null : current);
+                      }}
+                      playback={playback}
+                      onPlay={(mode) => toggle({ url: href, filename: file.filename, mode })}
+                      downloads={downloads}
+                    />
+                  )}
                   {isPlayable(file) && (
                     <Button
                       size="small"
@@ -225,10 +343,6 @@ export default function EntrySidebarResources({
                   )}
                 </Flex>
               </Flex>
-              {turboReason && <Typography.Text id={reasonId} type="secondary">{turboReason}</Typography.Text>}
-              {tape?.phase === "error" && (
-                <Typography.Text role="alert" type="danger">{tape.message}</Typography.Text>
-              )}
             </Flex>
           );
         })}
