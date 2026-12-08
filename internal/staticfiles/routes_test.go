@@ -33,6 +33,7 @@ func TestRegisterRoutes_servesSPA(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), "app")
+	assert.Equal(t, "no-cache, must-revalidate", w.Header().Get("Cache-Control"))
 }
 
 func TestRegisterRoutes_servesStorageAsset(t *testing.T) {
@@ -58,4 +59,25 @@ func TestRegisterRoutes_servesStorageAsset(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "rom", w.Body.String())
+}
+
+func TestRegisterRoutes_servesOnlyTheRequestedAssetVersion(t *testing.T) {
+	root := t.TempDir()
+	assets := filepath.Join(root, "assets")
+	require.NoError(t, os.Mkdir(assets, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(assets, "Entry-newHash1.js"), []byte("current"), 0o644))
+
+	r := chi.NewRouter()
+	RegisterRoutes(r, RoutesConfig{WorkDir: root, FrontendDir: root})
+
+	w := httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/assets/Entry-newHash1.js", nil))
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "current", w.Body.String())
+	assert.Equal(t, "public, max-age=31536000, immutable", w.Header().Get("Cache-Control"))
+
+	w = httptest.NewRecorder()
+	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/assets/Entry-oldHash1.js", nil))
+	assert.Equal(t, http.StatusNotFound, w.Code)
+	assert.Empty(t, w.Header().Get("Cache-Control"))
 }

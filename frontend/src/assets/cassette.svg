@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <g id="cassette" fill="none">
+    <path fill="currentColor" fill-rule="evenodd"
+      d="M6 4.5C6 3.7 6.9 3.2 7.6 3.6L18.2 9.8C18.9 10.2 18.9 11.2 18.2 11.6L7.6 17.8C6.9 18.2 6 17.7 6 16.9V4.5Z
+         M9.6 7.5a.9.9 0 0 1 1.8 0v2.83l.46-.47a.9.9 0 0 1 1.28 1.28l-2 2a.9.9 0 0 1-1.28 0l-2-2a.9.9 0 0 1 1.28-1.28l.46.47Z" />
+    <path d="M4 17V19C4 20.1 4.9 21 6 21H18C19.1 21 20 20.1 20 19V17"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

@@ -21,6 +21,7 @@ const files = [
   filepath: `${path}/${file.filename}`,
   is_image: false,
 }));
+const entry = { id: 1, path, name: "Tape test", description: "", content_html: "", files };
 const program = Buffer.from([0xc3, 0x00, 0x01]);
 
 function cassette(page: Page, filename: string, activity?: string) {
@@ -51,9 +52,7 @@ async function controlMediaOutput(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/status", (route) => route.fulfill({ json: { syncing: false } }));
   await page.route(/\/api\/(tags|authors|platforms)$/, (route) => route.fulfill({ json: [] }));
-  await page.route("**/api/entries/**", (route) => route.fulfill({ json: {
-    id: 1, path, name: "Tape test", description: "", content_html: "", files,
-  } }));
+  await page.route("**/api/entries/**", (route) => route.fulfill({ json: entry }));
 });
 
 test("opens one cassette panel without playing or downloading", async ({ page }) => {
@@ -83,6 +82,29 @@ test("opens one cassette panel without playing or downloading", async ({ page })
   await expect(cassette(page, "disk.fdd")).toHaveCount(0);
   await expect(cassette(page, "archive.zip")).toHaveCount(0);
   expect(requests).toEqual([]);
+});
+
+test.describe("cassette panel on a scrolled page", () => {
+  test.use({ viewport: { width: 390, height: 640 } });
+
+  test("opens beside the file without moving the page", async ({ page }) => {
+    await page.route("**/api/entries/**", (route) => route.fulfill({ json: {
+      ...entry, content_html: "<p>About this game</p>".repeat(60),
+    } }));
+    await page.goto(`/${path}`);
+    const trigger = cassette(page, "demo.rom");
+    await expect(trigger).toBeVisible();
+    const scrollBefore = await page.evaluate(() => {
+      document.querySelector('[aria-label="Cassette: demo.rom"]')?.scrollIntoView({ block: "center" });
+      return window.scrollY;
+    });
+    expect(scrollBefore).toBeGreaterThan(0);
+
+    await trigger.click();
+    await expect(page.getByRole("dialog", { name: "Cassette audio: demo.rom" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Play Regular tape audio: demo.rom" })).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  });
 });
 
 test("clears a playback fetch error and lets the keyboard cancel a pending retry", async ({ page }) => {

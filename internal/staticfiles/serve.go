@@ -85,11 +85,10 @@ func StatUnderRoot(rootDir, urlPath string) (os.FileInfo, string, error) {
 // SetFrontendCacheHeaders applies cache policy for SPA shell vs hashed build assets.
 func SetFrontendCacheHeaders(w http.ResponseWriter, urlPath string) {
 	switch {
-	case urlPath == "/" || urlPath == "/index.html" || strings.HasSuffix(urlPath, "/index.html"):
+	case strings.HasPrefix(urlPath, "/assets/"), strings.HasPrefix(urlPath, "/emulator/dist/"):
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	case urlPath == "/", strings.HasSuffix(urlPath, "/index.html"), strings.HasPrefix(urlPath, "/emulator/"):
 		w.Header().Set("Cache-Control", "no-cache, must-revalidate")
-	case strings.HasPrefix(urlPath, "/assets/"):
-		// Hashed filenames change each build; avoid immutable so stale index bundles are dropped.
-		w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
 	}
 }
 

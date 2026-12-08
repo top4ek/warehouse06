@@ -1,8 +1,9 @@
 import { CaretRightOutlined, DownloadOutlined, InfoCircleOutlined, LoadingOutlined, PauseOutlined } from "@ant-design/icons";
 import { Button, Card, Dropdown, Flex, Popover, Typography } from "antd";
-import { useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { storageUrl, type DirectoryItem, type FileItem } from "../api";
+import cassetteIconUrl from "../assets/cassette.svg?no-inline";
 import { useTapeDownloads, type TapeDownloads } from "../hooks/useTapeDownloads";
 import { useTapePlayer, type Playback } from "../hooks/useTapePlayer";
 import { formatBytes } from "../lib/format";
@@ -106,6 +107,14 @@ const tapeModes = [
   { mode: "turbo", label: "Turbo" },
 ] as const;
 
+function CassetteIcon() {
+  return (
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24">
+      <use href={`${cassetteIconUrl}#cassette`} />
+    </svg>
+  );
+}
+
 function CassetteMenu({
   file, url, open, onOpenChange, playback, onPlay, downloads,
 }: {
@@ -119,6 +128,16 @@ function CassetteMenu({
 }) {
   const panelId = useId();
   const trigger = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  const didFocusOnOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (!open) didFocusOnOpen.current = false;
+  }, [open]);
+  const focusCassetteAction = useCallback((button: HTMLButtonElement | HTMLAnchorElement | null) => {
+    // The popup can mount after opening and reattach its button ref on updates.
+    if (!button || didFocusOnOpen.current) return;
+    didFocusOnOpen.current = true;
+    button.focus({ preventScroll: true });
+  }, []);
   const { filename } = file;
   // A zero size without a checksum can mean the server could not stat the file.
   const size = file.size === 0 && !file.sha256 ? undefined : file.size;
@@ -148,7 +167,7 @@ function CassetteMenu({
           <Button
             size="small"
             style={{ flex: 1 }}
-            autoFocus={mode === "normal"}
+            ref={mode === "normal" ? focusCassetteAction : undefined}
             aria-label={`${action} ${label} tape audio: ${filename}`}
             aria-describedby={reasonId}
             disabled={!!reason && phase !== "preparing" && phase !== "playing"}
@@ -220,7 +239,7 @@ function CassetteMenu({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         icon={tape?.phase === "preparing" ? <LoadingOutlined />
-          : tape?.phase === "playing" ? <PauseOutlined /> : <CaretRightOutlined />}
+          : tape?.phase === "playing" ? <PauseOutlined /> : <CassetteIcon />}
         onKeyDown={closeOnEscape}
       />
     </Dropdown>

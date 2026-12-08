@@ -6,11 +6,11 @@ const proxyTarget = process.env.VITE_PROXY_TARGET ?? "http://localhost:8080";
 /**
  * Storage / catalog file extensions served by the Go backend, not Vite.
  * Matched against the full request URL, so [^?] keeps a query string
- * (e.g. the /entry?play=game.rom deep link) from counting as an extension,
- * and /emulator/ stays with Vite (see the serve-emulator-index plugin).
+ * (e.g. the /entry?play=game.rom deep link) from counting as an extension.
+ * The emulator and imported source assets stay with Vite.
  */
 const storageAsset =
-  "^/(?!emulator/)[^?]+\\.(rom|fdd|zip|com|bin|r0m|png|jpe?g|gif|webp|svg|pdf|txt|html?)$";
+  "^/(?!emulator/|src/assets/)[^?]+\\.(rom|fdd|zip|com|bin|r0m|png|jpe?g|gif|webp|svg|pdf|txt|html?)$";
 
 export default defineConfig({
   plugins: [
@@ -44,14 +44,10 @@ export default defineConfig({
     },
   },
   build: {
-    emptyOutDir: false,
+    emptyOutDir: !process.env.VITE_WATCH_BUILD,
     rollupOptions: {
       output: {
-        chunkFileNames: (chunkInfo) => {
-          const id = chunkInfo.facadeModuleId ?? "";
-          if (id.includes("/pages/Entry")) return "assets/entry.js";
-          return "assets/[name]-[hash].js";
-        },
+        chunkFileNames: "assets/[name]-[hash].js",
         manualChunks(id) {
           if (id.includes("node_modules")) {
             if (id.includes("@tanstack/react-query")) return "query";

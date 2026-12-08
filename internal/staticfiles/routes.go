@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -39,25 +38,12 @@ func RegisterRoutes(r chi.Router, cfg RoutesConfig) {
 		http.StripPrefix("/emulator", emulatorFS).ServeHTTP(w, r)
 	})
 
-	assetsDir := filepath.Join(frontendPath, "assets")
 	r.Get("/assets/*", func(w http.ResponseWriter, r *http.Request) {
-		baseName := filepath.Base(r.URL.Path)
-		resolved, ok := ResolveLegacyAsset(assetsDir, baseName)
-		if !ok && strings.HasPrefix(baseName, "index-") && strings.HasSuffix(baseName, ".js") {
-			if current, found := CurrentIndexAsset(frontendPath); found {
-				resolved, ok = current, true
-			}
-		}
-		if !ok {
-			http.NotFound(w, r)
-			return
-		}
-		info, err := os.Stat(resolved)
+		info, resolved, err := StatUnderRoot(frontendPath, r.URL.Path)
 		if err != nil || info.IsDir() {
 			http.NotFound(w, r)
 			return
 		}
-		SetFrontendCacheHeaders(w, r.URL.Path)
 		ServeFile(w, r, resolved, info)
 	})
 

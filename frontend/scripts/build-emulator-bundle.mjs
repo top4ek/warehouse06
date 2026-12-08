@@ -3,6 +3,7 @@
  * Bundle vector06js sources from emulator-src/ into public/emulator/.
  * zip.js stays external (Web Workers); everything else is concatenated.
  */
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +50,14 @@ function concatBundle(files) {
     .join("\n;\n");
 }
 
+function writeBundle(name, files) {
+  const body = concatBundle(files);
+  const hash = createHash("sha256").update(body).digest("hex").slice(0, 16);
+  const filename = `${name}-${hash}.js`;
+  fs.writeFileSync(path.join(outDir, "dist", filename), body);
+  return filename;
+}
+
 function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -71,14 +80,8 @@ function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, "dist"), { recursive: true });
 
-  fs.writeFileSync(
-    path.join(outDir, "dist", "emulator.pre-zip.bundle.js"),
-    concatBundle(PRE_ZIP),
-  );
-  fs.writeFileSync(
-    path.join(outDir, "dist", "emulator.post-zip.bundle.js"),
-    concatBundle(POST_ZIP),
-  );
+  const preZip = writeBundle("emulator.pre-zip", PRE_ZIP);
+  const postZip = writeBundle("emulator.post-zip", POST_ZIP);
 
   copyTree(path.join(srcDir, "zip.js"), path.join(outDir, "zip.js"));
 
@@ -93,7 +96,10 @@ function main() {
     }
   }
 
-  fs.copyFileSync(path.join(srcDir, "index.html"), path.join(outDir, "index.html"));
+  const html = fs.readFileSync(path.join(srcDir, "index.html"), "utf8")
+    .replace("./dist/emulator.pre-zip.bundle.js", `./dist/${preZip}`)
+    .replace("./dist/emulator.post-zip.bundle.js", `./dist/${postZip}`);
+  fs.writeFileSync(path.join(outDir, "index.html"), html);
 
   console.log(`Built emulator → ${path.relative(frontendDir, outDir)}/`);
 }

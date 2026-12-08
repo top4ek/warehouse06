@@ -1,9 +1,8 @@
+import lightMarkUrl from "../assets/logo-mark.svg?no-inline";
+import darkMarkUrl from "../assets/logo-mark-dark.svg?no-inline";
 import { useThemeMode } from "../context/ThemeContext";
 
-const MARKS = {
-  light: "/logo-mark.svg",
-  dark: "/logo-mark-dark.svg",
-} as const;
+const MARKS = { light: lightMarkUrl, dark: darkMarkUrl } as const;
 
 type BrandMarkProps = {
   className?: string;

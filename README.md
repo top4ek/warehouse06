@@ -85,6 +85,15 @@ Production uses a persistent SQLite database in the `warehouse06-data` Docker vo
 
 The image is built from [`build/prod/Containerfile`](build/prod/Containerfile): Node frontend build → Go server build → Alpine runtime.
 
+Production JS and CSS bundles, imported UI assets, and generated emulator
+bundles use content-hashed filenames. The browser revalidates the HTML and
+can cache hashed files long-term. Missing hashes return `404` rather than
+serving a different version under an old URL; reload an old tab if it
+requests a lazy bundle that was removed in a deployment.
+
+Import UI artwork from `frontend/src/assets/`. Use `?no-inline` when the
+browser should cache it as a separate file.
+
 Container images are not pinned by digest or software patch version:
 `golang:1.27-alpine` and `node:24-alpine` follow the latest patches in their
 supported software branches and the newest Alpine variant published upstream;
@@ -227,8 +236,8 @@ unless a visitor already has a saved sorting preference.
 
 ## Vector-06C cassette audio
 
-In **Files**, press **▶** next to a `.rom`, `.com`, `.bin` or `.r0m` to open
-the cassette panel. Choose **Regular** or **Turbo** to play through the
+In **Files**, press the play/download icon next to a `.rom`, `.com`, `.bin` or
+`.r0m` to open the cassette panel. Choose **Regular** or **Turbo** to play through the
 computer’s cassette input, or use the download icon on that row to save the
 complete `.wav` or `-turbo.wav` without interrupting playback.
 
@@ -242,6 +251,8 @@ cannot use Turbo.
 Press the active mode again to cancel or stop. Choosing a different file or
 mode stops the previous recording and starts the new one from the beginning.
 Opening or closing the panel does not affect playback or a WAV download.
+The panel opens without changing the page’s scroll position. Keyboard focus
+starts on **Regular**; press **Esc** to close the panel and return to the cassette button.
 
 ## Vector-06C emulator
 
