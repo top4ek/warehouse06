@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",
-    "@tanstack/react-query": "^5.108.5",
+    "@tanstack/react-query": "^5.108.7",
     "antd": "^6.7.2",
     "dompurify": "^3.5.1",
     "react": "^19.3.1",
